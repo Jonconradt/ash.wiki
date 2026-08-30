@@ -59,3 +59,5 @@ You will not need to reload your shell after the update.
 [ -f "$HOME/.ash/.ash_bashrc" ] && . "$HOME/.ash/.ash_bashrc"
 # <<< ash install <<<
 ```
+
+4. Exit all shells sessions, this shuts down any running [[Connection-Sharing]] brokers.
