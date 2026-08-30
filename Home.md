@@ -34,6 +34,7 @@ You don't need a big fancy and expensive AI for Ash. The Gemma4-31B model is per
 - Renders markdown output to terminal styling with ANSI fallback safety
 - Provides a session-scoped scratch workspace under `~/.ash/scratch/<session-id>/` for temporary notes, plans, and helper files
 - Automatically cleans stale scratch directories older than 48 hours with no access in the last 24 hours
+- Structured debug logging and an execution dashboard via `ASH_VERBOSE` — see [[Debugging-with-ASH_VERBOSE]]
 
 ## Installation
 1. Go to [VersionX.ai](https://www.versionx.ai)
