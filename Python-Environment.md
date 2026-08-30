@@ -4,7 +4,7 @@ Ash ships bundled Python tools (under `ash_bootstrap/tools/`, installed to `~/.a
 
 #### How it works
 
-1. During install, ash runs `python3 -m venv ~/.ash/venv` and installs the bundled tools' dependencies (from `requirements.txt`) into it with `pip`.
+1. During install, ash runs `python3 -m venv ~/.ash/venv` and installs the bundled tools' dependencies (from [requirements.txt](https://github.com/Jonconradt/ash/blob/main/ash_bootstrap/tools/requirements.txt)) into it with `pip`.
 2. When the AI invokes a bundled `.py` tool, ash runs it with the interpreter at `~/.ash/venv/bin/python3` (or `Scripts\python.exe` on Windows) instead of your system `python3`.
 3. If the venv is missing or incomplete (for example, `pip` failed to install because `ensurepip` didn't run), ash detects this, removes the partial environment, and recreates it on the next `ash install`.
 4. If `python3` or the `venv` module isn't available, or dependency installation fails, ash prints a message explaining what to install and continues — a missing Python environment never blocks the rest of `ash install` from completing. Affected tools report a clear "missing library" error until you resolve it and rerun `ash install`.
