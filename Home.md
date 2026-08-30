@@ -1,0 +1,60 @@
+# Ash
+
+When you install ash on your Linux or MacOS machine you are upgrading the Bash, ZSH, Fish, or bash-compatible shell with access to an AI. This allows you to interact with an AI or automate tasks from the command line without having to change applications. It means that the AI is available to you on a remote machine over ssh. It means you can incorporate agent work into your shell scripts. This works surprisingly well on very small machines because the majority of the work happens in the cloud.
+
+## Requirements
+
+- An AI that supports Open AI's API, which almost all cloud providers do. You can also use local AI through tools like llamacpp-server, Ollama, etc.
+- An OS that runs the bash, zsh (MacOS default), or Fish shell. 
+- The Authentication key for your account on the paid AI providers
+
+You don't need a big fancy and expensive AI for Ash. The Gemma4-31B model is perfectly capable of running the tools, and reasoning through system administration tasks. This model is available on the free tier of Ollama Cloud and potentially other providers. I started a discussion to help you find a suitable and inexpensive model: [Inexpensive AI for Ash](https://github.com/Jonconradt/ash/discussions/5)
+
+## Features
+
+- Intermix unix command line calls (ls, cat, top) with AI prompts ("Which process is using the most IO right now?") 
+- Use local or cloud provider AI endpoints over HTTPS
+- Auto-detects provider adapters (`ollama`, `openai`, `google`, `anthropic`) from endpoint for zero touch install if you want to use your existing paid subscription 
+- During install the list of available models is pulled from your provider for each configuration
+- Uses provider-native tool calling through per-provider adapters
+- Can execute allowlisted Unix commands and `python3` as AI tools
+- Uses your python scripts in ~/.ash/tools as AI tools 
+- Can schedule one-off and recurring prompt invocations via `at` and `crontab`
+- Maintains recurring-job inventory and management through AI tools
+- Enables provider-native caching by default when supported
+- Shows an ANSI-friendly thinking indicator while waiting for the AI response
+- Supports `Ctrl-C` to abort an in-flight request
+- Keeps recent chat history across calls so you can continue to conversation or revise previous requests
+- Uses `~/.ash/.ash_system` as the canonical system prompt which you can customize
+- Supports emoji input/output (UTF-8)
+- Renders markdown output to terminal styling with ANSI fallback safety
+- Provides a session-scoped scratch workspace under `~/.ash/scratch/<session-id>/` for temporary notes, plans, and helper files
+- Automatically cleans stale scratch directories older than 48 hours with no access in the last 24 hours
+
+## Installation
+1. Go to [VersionX.ai](https://www.versionx.ai)
+1. Click Install in the top left corner of the page
+1. Copy the one-line install command ([source code](https://github.com/Jonconradt/ash/blob/main/site/install.sh))
+1. Verify you have curl installed (`sudo apt install curl`)
+1. Execute the script
+1. Exit your shell or reload it, because the installer has modified your .bashrc file.
+1. Prompt the AI: "`What time is it?`"
+
+## Updating ash
+1. `ash update` ([source](https://github.com/Jonconradt/ash/blob/main/upgrade.go))
+
+This will verify the latest release is newer than the current running version. Download the [latest release](https://github.com/Jonconradt/ash/releases). Check its signature. Then install it. During the install it will ask to replace any of your configuration files that you have modified. The default is to not replace them.
+
+You will not need to reload your shell after the update. 
+
+## Uninstalling ash
+1. `rm -Rf ~/.ash` will remove the tools, scratch files, history, and configuration
+1. `rm ~/.local/bin/ash` will remove the ash executable 
+1. Edit your .bashrc (or .zshrc) to remove the lines in the following section:
+
+```
+# >>> ash install >>>
+[ -f "$HOME/.ash/.ash_env" ] && . "$HOME/.ash/.ash_env"
+[ -f "$HOME/.ash/.ash_bashrc" ] && . "$HOME/.ash/.ash_bashrc"
+# <<< ash install <<<
+```
