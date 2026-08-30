@@ -51,6 +51,12 @@ This means `echo "hi" | ash` and `ash hi` both work, but `ash` alone in an inter
 - **When you invoke `ash` itself from a script**, none of the above changes how you call it — you're just running a CLI program with stdin/argv/exit-code semantics like any other. The allowlist and sandboxing rules govern what the AI can do *inside* that invocation (its tool calls), not how your script talks to `ash`.
 - **When ash calls itself.** `run_sub_agent` launches a child `ash` process (`runSubAgentCommand` in [support.go](https://github.com/Jonconradt/ash/blob/main/support.go)) with a restricted environment and one level of delegation depth; this is unrelated to a script invoking the top-level `ash` binary, but is worth knowing if your prompt asks ash to delegate work.
 
+#### Scratch Python scripts
+
+When `run_python3` is published, ash can author one Python script inside its current session scratch directory and run it. The model writes it with `ash_write_scratch_file`, then passes the returned `absolute_path` verbatim as `script_path` to `run_python3`. Ash accepts only an existing `.py` regular file contained in that session's scratch root; it rejects constructed paths, traversal, and files outside the session.
+
+The session ID is managed by ash. Do not construct `~/.ash/scratch/...` paths yourself. Scratch data is temporary and eligible for cleanup after 48 hours with no access in the preceding 24 hours. Python execution is unavailable when no selected interpreter resolves or when `ASH_STRICT=1`; see [[Conditional-Python-Execution]].
+
 #### Error logging when scripting
 
 ash always logs structured JSON via `slog` (see `newStructuredLogger`/`configureDebugLogging` in [support.go](https://github.com/Jonconradt/ash/blob/main/support.go#L432)), and every log call carries a unique `EID` field (see [AGENTS.md](https://github.com/Jonconradt/ash/blob/main/AGENTS.md) — "the EID is a unique ID for every logging call, use it to find the source of the log message"). For scripting purposes:

@@ -30,6 +30,12 @@ export ASH_PYTHON=/path/to/your/python3
 
 When set, ash uses this interpreter for bundled tools instead of `~/.ash/venv`.
 
+#### Availability and strict mode
+
+Ash exposes its dedicated `run_python3` tool only when the selected interpreter resolves to a runnable executable. The selection order is `ASH_PYTHON`, the complete managed virtualenv, then system `python3`. A missing or invalid selected interpreter means Python authoring and execution are unavailable for that request.
+
+`ASH_STRICT=1` disables Python execution even when the interpreter is valid. In strict mode ash neither publishes `run_python3` nor runs ash-managed bundled `.py` tools. This is defense in depth, not a sandbox; see [[Conditional-Python-Execution]] and [[Security-Model-and-Environment-Variables]].
+
 #### Troubleshooting
 
 - **"missing library" errors from a bundled tool**: rerun `ash install` after making sure `python3` and its `venv` module are installed, and that you have network access to install packages from PyPI.

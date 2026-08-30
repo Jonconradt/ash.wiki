@@ -27,18 +27,19 @@ Turn it off again with `unset ASH_VERBOSE` (or `export ASH_VERBOSE=0`).
 Two independent things happen when it's enabled, both wired up once per invocation in `run()` ([ash.go](https://github.com/Jonconradt/ash/blob/main/ash.go)):
 
 1. **Log level rises from Info to Debug.** Without `ASH_VERBOSE`, only `slog.Info`/`slog.Warn`/`slog.Error` calls are emitted. With it, `slog.Debug` calls also print — this is where almost all of the useful step-by-step detail lives (AI request/response metadata, tool invocation names and results, tool-loop iteration counts, sub-agent completions). See the level switch in `configureDebugLogging` ([support.go](https://github.com/Jonconradt/ash/blob/main/support.go#L461)).
-2. **An execution dashboard prints before the process exits.** This is a plain-text (or ANSI-colored, if stdout is a terminal) report written to **stdout**, produced by a `defer` in `run()` so it prints even when the invocation fails or exits early:
+2. **An execution dashboard prints before the process exits.** This is a plain-text (or ANSI-colored, if stdout is a terminal) report written to **stdout**, produced by a `defer` in `run()` so it prints even when the invocation fails or exits early. The same `defer` also emits a structured JSON "execution summary" log line via `logExecutionSummary` (see below) before rendering the dashboard:
 
 ```go
 defer func() {
     metrics.finish(timeNow())
     if verboseLoggingEnabled() {
+        logExecutionSummary(summaryRequestID, metrics)
         _, _ = io.WriteString(stdout, renderExecutionDashboard(metrics, writerIsTerminal(stdout)))
     }
 }()
 ```
 
-See [ash.go#L73-L78](https://github.com/Jonconradt/ash/blob/main/ash.go#L73-L78).
+See [ash.go](https://github.com/Jonconradt/ash/blob/main/ash.go).
 
 #### Where logs go when `ASH_VERBOSE` is *not* set
 
@@ -104,12 +105,24 @@ grep -rn '"iYWCHf8N"' --include='*.go' .
 
 This will land you on the exact `slog.Debug(...)`/`slog.Error(...)` call (or `toolCommandResult{...}` literal) that produced the line you're looking at — no need to guess which of several similarly-worded log statements fired.
 
+#### `logExecutionSummary`: the dashboard as structured JSON
+
+Alongside the printed dashboard, `logExecutionSummary` ([metrics.go](https://github.com/Jonconradt/ash/blob/main/metrics.go)) emits a single `slog.Info("execution summary", ...)` line carrying the same statistics as the dashboard, but as machine-parseable JSON fields instead of formatted text. It is gated by the same `verboseLoggingEnabled()` check as the dashboard — it only appears when `ASH_VERBOSE` is on — and is logged at **Info** level (not Debug), so it is easy to filter for on its own.
+
+Fields: `request_id`, `version` (from `executionDashboardVersion()`), `defaults_ms`, `connect_ms`, `connection_reused`, `ai_processing_ms`, `tool_calls`, `tool_duration_ms`, `tool_call_counts` (per-tool-name map), `sub_agent_calls`, `sub_agent_duration_ms`, `sub_agent_canceled`, `sub_agent_timed_out`, `sub_agent_failed`, `input_tokens`, `input_tokens_available`, `output_tokens`, `output_tokens_available`, `scratch_files_written`, `scratch_files_executed`.
+
+Use it when you want to aggregate or alert on execution stats across many invocations (for example scanning a rotated scheduler log for runs where `tool_calls` spiked or `sub_agent_failed` is non-zero) instead of parsing the printed dashboard text:
+
+```bash
+jq -r 'select(.message == "execution summary") | "\(.request_id) tool_calls=\(.tool_calls) sub_agent_failed=\(.sub_agent_failed)"' /tmp/ash-debug.log
+```
+
 #### The execution dashboard (the report)
 
-Printed to stdout at process exit whenever `ASH_VERBOSE` is enabled, built by `renderExecutionDashboard` in [metrics.go#L283-L334](https://github.com/Jonconradt/ash/blob/main/metrics.go#L283-L334) from the `executionMetrics` struct ([metrics.go#L29-L50](https://github.com/Jonconradt/ash/blob/main/metrics.go#L29-L50)) that accumulates counters throughout the run. Example:
+Printed to stdout at process exit whenever `ASH_VERBOSE` is enabled, built by `renderExecutionDashboard` in [metrics.go](https://github.com/Jonconradt/ash/blob/main/metrics.go) from the `executionMetrics` struct ([metrics.go](https://github.com/Jonconradt/ash/blob/main/metrics.go)) that accumulates counters throughout the run. The header includes the running ash version via `executionDashboardVersion()`. Example:
 
 ```text
-ASH EXECUTION SUMMARY
+ASH v0.14.0 EXECUTION SUMMARY
 Loading defaults     12 ms
 Connecting to AI server 45 ms
 Connection reused    yes
@@ -133,12 +146,12 @@ Field-by-field:
 | Line | Source of truth |
 |---|---|
 | `Loading defaults` / `Connecting to AI server` / `AI processing` | Per-stage timers (`metricsStageDefaults`/`metricsStageConnect`/`metricsStageAIProcessing`), recorded via `addStageDuration` (metrics.go). |
-| `Connection reused` | Whether the [[Connection-Sharing]] broker (or direct HTTP client) reused an existing TLS connection for this request. |
+| `Connection reused` | Whether the [[Connection-Sharing]] broker (or direct HTTP client) reused an existing TLS connection for this request. Connect timing (`connect_ms`/"Connecting to AI server") is measured precisely via an `httptrace.ClientTrace` hook in `httpClientDoWithReuse` ([chat.go](https://github.com/Jonconradt/ash/blob/main/chat.go)), and the "AI processing" stage timer starts from the end of that measured connect duration rather than a second independent clock read — so the two stages never double-count the same time window. |
 | `Tool calls` + `by tool` breakdown | Total tool invocations and per-name counts, recorded by `addToolCall(name, duration)` ([metrics.go#L121-L133](https://github.com/Jonconradt/ash/blob/main/metrics.go#L121-L133)), called from the tool loop in [runner.go](https://github.com/Jonconradt/ash/blob/main/runner.go). The `by tool` section is omitted entirely when no tools were called. |
 | `Sub-agents` | Count/duration/outcome of any `run_sub_agent` delegations for this invocation. |
 | `Input tokens` / `Output tokens` | Token usage reported by the AI provider, when available. |
 | `Scratch files written` | Distinct scratch-file paths written via `ash_write_scratch_file`/`ash_append_scratch_file`/`ash_edit_scratch_file`, with per-path counts, recorded by `addScratchWrite(relPath)` ([metrics.go#L139-L146](https://github.com/Jonconradt/ash/blob/main/metrics.go#L139-L146)). Omitted when nothing was written. |
-| `Scratch files executed` | Distinct scratch-file paths passed as an argument to `run_unix_command` (for example `bash /path/to/scratch/run.sh`), recorded by `addScratchExec(relPath)` ([metrics.go#L150-L157](https://github.com/Jonconradt/ash/blob/main/metrics.go#L150-L157)) via `recordScratchExecArgs` in [tools.go#L497-L512](https://github.com/Jonconradt/ash/blob/main/tools.go#L497-L512). A scratch file's absolute path can never be the *executable name* itself (`normalizeToolName` rejects any value containing `/`), so this only fires for interpreter arguments, not the allowlisted command name. Omitted when nothing scratch-related was executed. |
+| `Scratch files executed` | Distinct scratch-file paths passed as an argument to `run_unix_command` (for example `bash /path/to/scratch/run.sh`), recorded by `addScratchExec(relPath)` ([metrics.go](https://github.com/Jonconradt/ash/blob/main/metrics.go)) via `recordScratchExecArgs` in [tools.go](https://github.com/Jonconradt/ash/blob/main/tools.go). A scratch file's absolute path can never be the *executable name* itself (`normalizeToolName` rejects any value containing `/` or a leading `.`), so this only fires for interpreter arguments, not the allowlisted command name. Omitted when nothing scratch-related was executed. |
 | `Total realtime` | Wall-clock time from the start of `run()` to this `defer` firing. |
 
 The dashboard is plain text with no ANSI escapes when stdout isn't a terminal (`writerIsTerminal`, [metrics.go](https://github.com/Jonconradt/ash/blob/main/metrics.go)) — safe to pipe or redirect for later inspection.
