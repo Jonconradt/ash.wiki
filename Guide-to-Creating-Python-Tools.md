@@ -8,11 +8,13 @@ Ash can run your own Python scripts as AI tools, alongside allowlisted Unix comm
 - **On disk**: `ash install` writes them into `~/.ash/tools/` (`installEmbeddedBootstrapAssets` in [bootstrap_assets.go](https://github.com/Jonconradt/ash/blob/main/bootstrap_assets.go)).
 - **Your own scripts**: place them directly in `~/.ash/tools/` — no rebuild required.
 
+To make eligible managed scripts available automatically, retain the standalone `$TOOLS_DIR_LIST` directive in `~/.ash/.ash_tools`. This is an internal Ash directive, not an environment variable. In `.ash_system`, `$TOOLS_DIR_LIST` and `$IF_PYTHON_AVAILABLE` are also Ash-internal substitutions and cannot be supplied through the environment. Replace the directive with literal bare script names for a fixed restrictive policy.
+
 #### Required interface for a Python tool
 
 Every bundled tool follows the same shape. Study [yfinance.py](https://github.com/Jonconradt/ash/blob/main/ash_bootstrap/tools/yfinance.py) or [wikipedia.py](https://github.com/Jonconradt/ash/blob/main/ash_bootstrap/tools/wikipedia.py) end to end, but the required pieces are:
 
-1. **Shebang** — the first line must be `#!/usr/bin/env python3`, and the file must be executable (`chmod +x`), since ash runs it directly by bare name with no shell.
+1. **Shebang and permissions** — the first line must be `#!/usr/bin/env python3`, and the file must be a regular file with both read and execute permission bits (for example, `chmod 700 tool.py`), since ash runs it directly by bare name with no shell.
 2. **`argparse`-based CLI** — expose predictable, named options (`--query`, `TICKER`, etc.) rather than positional-only or ad hoc parsing, so the AI can construct calls reliably. See `main()` in both reference scripts.
 3. **An `--ai-docs` flag** — when passed, the script must print documentation and exit *before* validating any other required arguments. This is how the AI learns what the tool does, without needing separate, hand-maintained documentation. Compare `build_ai_docs()` in [yfinance.py](https://github.com/Jonconradt/ash/blob/main/ash_bootstrap/tools/yfinance.py#L27) and [wikipedia.py](https://github.com/Jonconradt/ash/blob/main/ash_bootstrap/tools/wikipedia.py#L8). The docs text should cover, at minimum:
    - **Capabilities** — what the tool does, in a sentence or two.

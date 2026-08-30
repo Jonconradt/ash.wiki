@@ -21,6 +21,7 @@ You don't need a big fancy and expensive AI for Ash. The Gemma4-31B model is per
 - Can execute allowlisted Unix commands and conditionally available Python as AI tools — see [[Conditional-Python-Execution]]
 - Provisions an isolated [[Python-Environment]] for bundled Python tools, separate from your system Python
 - Uses your python scripts in ~/.ash/tools as AI tools — see [[Guide-to-Creating-Python-Tools]]
+- Uses the internal `$TOOLS_DIR_LIST` prompt substitution to describe only permitted readable and executable managed scripts; it is not an environment variable.
 - Composes into shell scripts and Makefiles like any other CLI — see [[Incorporating-Ash-into-Shell-Scripts]]
 - Security model, threat model, and environment variables documented in [[Security-Model-and-Environment-Variables]]
 - Can schedule one-off and recurring prompt invocations via `at` and `crontab` — see [[Scheduled-and-Recurring-Jobs]]

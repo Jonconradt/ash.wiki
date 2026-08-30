@@ -36,6 +36,10 @@ Ash exposes its dedicated `run_python3` tool only when the selected interpreter 
 
 `ASH_STRICT=1` disables Python execution even when the interpreter is valid. In strict mode ash neither publishes `run_python3` nor runs ash-managed bundled `.py` tools. This is defense in depth, not a sandbox; see [[Conditional-Python-Execution]] and [[Security-Model-and-Environment-Variables]].
 
+#### Tool catalog and eligibility
+
+`$TOOLS_DIR_LIST` is a reserved internal Ash substitution, never an environment variable. Ash renders it in `.ash_system` from scripts that are both allowed by the effective policy and regular files in `~/.ash/tools/` with read and execute permission bits. The `$TOOLS_DIR_LIST` line in `.ash_tools` is the matching internal directive; replace it with literal names to restrict which managed scripts may run.
+
 #### Troubleshooting
 
 - **"missing library" errors from a bundled tool**: rerun `ash install` after making sure `python3` and its `venv` module are installed, and that you have network access to install packages from PyPI.

@@ -21,6 +21,8 @@ Out of scope / explicitly not defended against: a malicious or compromised AI pr
 
 The dedicated `run_python3` tool is not controlled by this Unix allowlist. It is published only when ash can resolve its selected Python interpreter and strict mode is off. See [[Conditional-Python-Execution]] for the path and script restrictions.
 
+The standalone `$TOOLS_DIR_LIST` line in `~/.ash/.ash_tools` is an internal Ash directive, not an environment variable. It adds only regular files in `~/.ash/tools/` with at least one read bit and one execute bit. In `.ash_system`, `$TOOLS_DIR_LIST` and `$IF_PYTHON_AVAILABLE` are likewise reserved internal Ash substitutions; ordinary environment values cannot set or override them. Replace the directive with literal bare executable names to keep a fixed restrictive policy.
+
 **Weakness**: the allowlist is a name-based boundary only. Allowlisting `python3`, `bash`, `osascript`, or any other general-purpose interpreter is equivalent to giving the model unrestricted code execution as you. There is no per-argument capability restriction (no read-only mode, no path restriction, no network restriction) beyond what the target executable itself enforces. **Mitigation**: keep the allowlist to single-purpose, narrowly-scoped executables; avoid interpreters and shells in the allowlist; prefer purpose-built scripts following the [[Guide-to-Creating-Python-Tools]] pattern (structured JSON, bounded, validated input) over general-purpose ones.
 
 #### Defense layer 2: bounded execution

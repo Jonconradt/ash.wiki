@@ -19,7 +19,7 @@ Optional `argv` values are passed directly to the selected mode. Ash validates t
 
 #### Prompt guidance and iteration limit
 
-The canonical `~/.ash/.ash_system` prompt contains `$IF_PYTHON_AVAILABLE`. Ash replaces it with Python workflow guidance when the capability is available, otherwise with an explicit prohibition on writing or invoking Python. Lines beginning with `#` in that prompt or injected instruction assets are author comments and are never sent to the AI.
+The canonical `~/.ash/.ash_system` prompt contains `$IF_PYTHON_AVAILABLE`. Ash replaces it with Python workflow guidance when the capability is available, otherwise with an explicit prohibition on writing or invoking Python. `$IF_PYTHON_AVAILABLE` and `$TOOLS_DIR_LIST` are reserved internal Ash substitutions, never environment variables. `$TOOLS_DIR_LIST` renders only allowed regular scripts in `~/.ash/tools/` with read and execute bits. Lines beginning with `#` in that prompt or injected instruction assets are author comments and are never sent to the AI.
 
 The Python workflow guidance renders the effective `ASH_MAX_TOOL_ITERS` value. Unset, invalid, and negative values use the default of 16; valid zero and positive overrides render exactly and remain enforced by the tool loop.
 
