@@ -20,7 +20,7 @@ You don't need a big fancy and expensive AI for Ash. The Gemma4-31B model is per
 - Uses provider-native tool calling through per-provider adapters
 - Can execute allowlisted Unix commands and `python3` as AI tools
 - Provisions an isolated [[Python-Environment]] for bundled Python tools, separate from your system Python
-- Uses your python scripts in ~/.ash/tools as AI tools 
+- Uses your python scripts in ~/.ash/tools as AI tools — see [[Guide-to-Creating-Python-Tools]]
 - Can schedule one-off and recurring prompt invocations via `at` and `crontab` — see [[Scheduled-and-Recurring-Jobs]]
 - Maintains recurring-job inventory and management through AI tools
 - Enables provider-native caching by default when supported
