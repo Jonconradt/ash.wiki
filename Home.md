@@ -15,9 +15,11 @@ You don't need a big fancy and expensive AI for Ash. The Gemma4-31B model is per
 - Intermix unix command line calls (ls, cat, top) with AI prompts ("Which process is using the most IO right now?") 
 - Use local or cloud provider AI endpoints over HTTPS
 - Shares and reuses connections via the [[Connection-Sharing]] broker
-- Auto-detects provider adapters (`ollama`, `openai`, `google`, `anthropic`) from endpoint for zero touch install if you want to use your existing paid subscription 
+- Auto-detects provider adapters (`ollama`, `openai`, `google`, `anthropic`, `cohere`, `bedrock`) from endpoint for zero touch install if you want to use your existing paid subscription 
 - During install the list of available models is pulled from your provider for each configuration
 - Uses provider-native tool calling through per-provider adapters
+- Can attach files (images or documents) to a request with `--attach <path>` (repeatable); currently sent to OpenAI-compatible providers
+- Optional streaming responses from providers that support it via `ASH_STREAM` (currently OpenAI only)
 - Can execute allowlisted Unix commands and conditionally available Python as AI tools — see [[Conditional-Python-Execution]]
 - Provisions an isolated [[Python-Environment]] for bundled Python tools, separate from your system Python
 - Uses your python scripts in ~/.ash/tools as AI tools — see [[Guide-to-Creating-Python-Tools]]

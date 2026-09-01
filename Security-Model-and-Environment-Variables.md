@@ -46,6 +46,7 @@ This exists because, before this control, `ash_read_workspace_file` could read `
 - Default (no `ASH_STRICT`): only the **final path component** (the filename itself) is checked — `foo/.git/config` is allowed, `.env` and `foo/.env` are blocked.
 - `ASH_STRICT=1`: **any path segment** is checked — `foo/.git/config` and `~/.ssh/id_rsa` are blocked too.
 - ash's own internal config loading (`.ash_env`/`.ash_tools`/`.ash_system` read directly by `config.go`/`install.go`/`bootstrap_assets.go` via `os.ReadFile`, never through `resolveWorkspacePath`) is unaffected — this control only applies to AI-invoked tool calls.
+- The `--attach <path>` CLI flag (see [[Home]]) is a different trust boundary entirely: it's a file path supplied directly by the human running `ash` on the command line, not by the model or a tool call, so it is read directly (with a size cap via `ASH_ATTACHMENT_MAX_BYTES`) without dotfile blocking or `resolveWorkspacePath` — the same trust model as passing a path to any other CLI tool (`cat`, `grep`, etc.).
 
 **Weakness**: this is a name-pattern check, not a capability sandbox. If a dangerous general-purpose executable is allowlisted (see the layer 1 weakness above), it could still be scripted to indirectly copy or exfiltrate a dotfile's contents through a non-dotfile-named intermediate path. Treat it as raising the bar for the common case (direct reference to a well-known secrets path), not as a guarantee.
 
@@ -77,7 +78,7 @@ This is the most nuanced area and worth reviewing carefully.
 
 #### Connection-sharing broker
 
-The [[Connection-Sharing]] broker (implementation in [broker.go](https://github.com/Jonconradt/ash/blob/main/broker.go), with platform-specific peer-credential checks in [broker_peer_darwin.go](https://github.com/Jonconradt/ash/blob/main/broker_peer_darwin.go) and [broker_peer_linux.go](https://github.com/Jonconradt/ash/blob/main/broker_peer_linux.go)) is local-only and applies several controls:
+The [[Connection-Sharing]] broker (server implementation in [cmd/ash-broker](https://github.com/Jonconradt/ash/blob/main/cmd/ash-broker), shared wire types in [internal/brokerproto](https://github.com/Jonconradt/ash/blob/main/internal/brokerproto), client side in [broker.go](https://github.com/Jonconradt/ash/blob/main/broker.go), with platform-specific peer-credential checks in [broker_peer_xucred.go](https://github.com/Jonconradt/ash/blob/main/broker_peer_xucred.go) and [broker_peer_linux.go](https://github.com/Jonconradt/ash/blob/main/broker_peer_linux.go)) is local-only and applies several controls. The broker now ships as a separate `ash-broker` binary with no AI provider SDK dependencies, reducing its attack surface and binary size independent of how many provider adapters `ash` itself links.
 
 - Unix domain socket, chmod'd `0600` (see `os.Chmod(socket, 0o600)` in [broker.go](https://github.com/Jonconradt/ash/blob/main/broker.go#L222)).
 - Every connection is checked against the **peer's UID** (`brokerPeerAllowed`) via `LOCAL_PEERCRED`/`SO_PEERCRED`-equivalent syscalls — only processes running as the same OS user as the broker can talk to it.
@@ -113,6 +114,9 @@ Not a defense against a malicious actor, but relevant to safe operation: the `co
 | `AI_AUTH_TYPE` / `AI_AUTH_TOKEN` | unset | Cloud provider credential; required (`bearer` auth type) for non-local endpoints. Never logged verbatim (see Logging hygiene). | [config.go](https://github.com/Jonconradt/ash/blob/main/config.go) |
 | `ASH_BROKER_SOCKET` / `ASH_BROKER_TOKEN` / `ASH_BROKER_PID` / `ASH_BROKER_LEASE` | unset (internal, ephemeral) | Broker capability handle for the current interactive shell. Must never be persisted into scripts, cron, or launchd. | [broker.go](https://github.com/Jonconradt/ash/blob/main/broker.go) |
 | `ASH_VERBOSE` / `ASH_LOG_FILE` / `ASH_LOG_MAX_BYTES` | off | Debug logging destination/rotation; does not change what is logged (still hashed, not raw). | [support.go](https://github.com/Jonconradt/ash/blob/main/support.go#L451) |
+| `ASH_ALWAYS_OPENAI_API` | off | Testing toggle: routes the `ollama` provider through the OpenAI-compatible SDK adapter instead of its hand-rolled implementation. No new security surface beyond the OpenAI adapter's own request construction. | [config.go](https://github.com/Jonconradt/ash/blob/main/config.go) |
+| `ASH_STREAM` | off | Enables streaming responses for providers that support it (currently OpenAI only). Streamed text is only accumulated internally in this release, not printed live, so it changes internal control flow but not what is ultimately shown or logged. | [config.go](https://github.com/Jonconradt/ash/blob/main/config.go) |
+| `ASH_ATTACHMENT_MAX_BYTES` | 10485760 (10 MiB) | Caps the size of a file passed via `--attach`. Attachment bytes are base64-encoded into the provider request body (currently OpenAI only); they are never logged raw (see Logging hygiene). | [ash_attachments.go](https://github.com/Jonconradt/ash/blob/main/ash_attachments.go) |
 
 #### Related reading
 
