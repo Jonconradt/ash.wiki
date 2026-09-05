@@ -23,9 +23,12 @@ You don't need a big fancy and expensive AI for Ash. The Gemma4-31B model is per
 - Can execute allowlisted Unix commands and conditionally available Python as AI tools — see [[Conditional-Python-Execution]]
 - Provisions an isolated [[Python-Environment]] for bundled Python tools, separate from your system Python
 - Uses your python scripts in ~/.ash/tools as AI tools — see [[Guide-to-Creating-Python-Tools]]
-- Uses the internal `$TOOLS_DIR_LIST` prompt substitution to describe only permitted readable and executable managed scripts; it is not an environment variable.
+- Uses native multi-language plugins in ~/.ash/plugins (Go, Rust, TypeScript) — see [[Plugin-Security-and-Architecture]], [[Plugin-What-Time-Is-It]], [[Plugin-Flip-A-Coin]], [[Plugin-Calculator]]
+- Detailed guides for authoring native plugins: [[Authoring-Plugins-in-Go]], [[Authoring-Plugins-in-Rust]], [[Authoring-Plugins-in-TypeScript]]
+- Complete developer setup instructions across all OS package managers: [[Developer-Environment-Setup]]
+- Uses the internal `$TOOLS_DIR_LIST` and `$PLUGINS_DIR_LIST` prompt substitutions to describe permitted managed scripts and native plugins
 - Composes into shell scripts and Makefiles like any other CLI — see [[Incorporating-Ash-into-Shell-Scripts]]
-- Security model, threat model, and environment variables documented in [[Security-Model-and-Environment-Variables]]
+- Security model, access control (`.ash_allow` / `.ash_deny`), threat model, and environment variables documented in [[Security-Model-and-Environment-Variables]]
 - Can schedule one-off and recurring prompt invocations via `at` and `crontab` — see [[Scheduled-and-Recurring-Jobs]]
 - Maintains recurring-job inventory and management through AI tools
 - Enables provider-native caching by default when supported
