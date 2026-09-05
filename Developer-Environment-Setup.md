@@ -221,6 +221,22 @@ make security
 make build
 ```
 
+> **Note — quiet output and the `V=1` escape hatch:** the lint, test, and
+> security targets are quiet by default. Each step prints a single `ok` line on
+> success and dumps its full output only when it fails, so a green run shows a
+> short summary instead of every passing file. To see full streaming output
+> while debugging, prefix the target with `V=1`:
+>
+> ```bash
+> make V=1 lint
+> make V=1 test
+> make V=1 verify
+> ```
+>
+> In CI this can't be added to an already-queued run — edit the workflow's
+> `run:` line (for example `make V=1 lint test`) and re-trigger instead. See
+> [CONTRIBUTING.md](https://github.com/Jonconradt/ash/blob/main/CONTRIBUTING.md).
+
 ---
 
 ## Verifying Plugins Locally

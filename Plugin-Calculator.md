@@ -23,7 +23,7 @@ Returns structured JSON:
   ],
   "Arguments": {
     "--expr": "Mathematical expression string to evaluate (e.g. '2 + 2 * 3', 'sin(pi / 4)', 'sqrt(144) + 10^2')",
-    "--format": "Output format: 'text' (default) or 'json'",
+    "--format": "Output format: 'json' (default) or 'text'",
     "--ai-docs": "Print AI documentation and exit",
     "--version": "Print version and exit",
     "--help": "Print help and exit"
@@ -33,22 +33,19 @@ Returns structured JSON:
     "expression": "the evaluated input expression",
     "result": "calculated numerical result as a float or integer",
     "error_message": "description of syntax or evaluation error when status is error"
-  }
+  },
+  "Usage guidance for the AI": "Use calculator for precise mathematical computations instead of performing mental math. A single call evaluates the expression. Directly parse and use the numerical result from the JSON response."
 }
 ```
 
 ### CLI Usage Examples
-- Direct evaluation:
+- Direct evaluation (JSON default):
   ```bash
   calculator --expr "2 + 2 * 3"
-  # Output: 8
+  # Output: {"status":"success","expression":"2 + 2 * 3","result":8}
   ```
-- Trigonometry and powers:
+- Text format:
   ```bash
-  calculator --expr "sin(pi / 2) + 2^4"
+  calculator --expr "sin(pi / 2) + 2^4" --format text
   # Output: 17
-  ```
-- JSON response:
-  ```bash
-  calculator --expr "sqrt(144) * 10" --format json
   ```

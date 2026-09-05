@@ -17,7 +17,7 @@ Returns structured JSON:
   ],
   "Arguments": {
     "--count": "Number of coins to flip (positive integer, default: 1)",
-    "--format": "Output format: 'text' (default) or 'json'",
+    "--format": "Output format: 'json' (default) or 'text'",
     "--ai-docs": "Print AI documentation and exit",
     "--version": "Print version and exit",
     "--help": "Print help and exit"
@@ -28,19 +28,21 @@ Returns structured JSON:
     "flips": "array of flip outcomes",
     "heads_count": "number of HEADS",
     "tails_count": "number of TAILS"
-  }
+  },
+  "Usage guidance for the AI": "A single call to flip_a_coin performs the coin toss. Do not repeat the call. Directly report the result from the JSON response to the user."
 }
 ```
 
 ### CLI Usage Examples
-- Single flip:
+- Single flip (JSON default):
   ```bash
   flip_a_coin
-  # Output: HEADS
+  # Output: {"status":"success","result":"HEADS","flips":["HEADS"],"heads_count":1,"tails_count":0}
   ```
-- Multiple flips with JSON output:
+- Text format:
   ```bash
-  flip_a_coin --count 5 --format json
+  flip_a_coin --format text
+  # Output: HEADS
   ```
 - Version check:
   ```bash
