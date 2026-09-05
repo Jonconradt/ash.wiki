@@ -31,11 +31,15 @@ Returns structured JSON:
   },
   "Return format": {
     "status": "success or error",
-    "iso8601": "RFC3339 timestamp in target timezone",
+    "local_time": "Current local 12-hour time with AM/PM (e.g. '5:15:30 PM')",
+    "local_time_24h": "Current local 24-hour time (e.g. '17:15:30')",
+    "local_date": "Current local date (e.g. 'Saturday, September 5, 2026')",
+    "local_datetime": "Full human-readable local date, time, and timezone",
+    "timezone": "Local timezone abbreviation (e.g. 'EDT', 'PST')",
+    "iso8601": "RFC3339 timestamp in local timezone",
     "utc_iso8601": "RFC3339 timestamp in UTC",
     "unix_timestamp": "seconds since Unix epoch",
-    "timezone": "active timezone name",
-    "human_readable": "formatted date and time string"
+    "human_readable": "Full formatted date and time string in local timezone"
   }
 }
 ```
